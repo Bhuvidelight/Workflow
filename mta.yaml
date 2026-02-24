@@ -1,0 +1,92 @@
+_schema-version: "3.2"
+ID: LoansManagement1
+version: 0.0.1
+modules:
+- name: LoansManagement1-destination-content
+  type: com.sap.application.content
+  requires:
+  - name: LoansManagement1-destination-service
+    parameters:
+      content-target: true
+  - name: LoansManagement1_html_repo_host
+    parameters:
+      service-key:
+        name: LoansManagement1_html_repo_host-key
+  - name: uaa_LoansManagement1
+    parameters:
+      service-key:
+        name: uaa_LoansManagement1-key
+  parameters:
+    content:
+      subaccount:
+        destinations:
+        - Name: LoansManagement1_LoansManagement1_html_repo_host
+          ServiceInstanceName: LoansManagement1-html5-app-host-service
+          ServiceKeyName: LoansManagement1_html_repo_host-key
+          sap.cloud.service: LoansManagement1
+        - Authentication: OAuth2UserTokenExchange
+          Name: LoansManagement1_uaa_LoansManagement1
+          ServiceInstanceName: LoansManagement1-xsuaa-service
+          ServiceKeyName: uaa_LoansManagement1-key
+          sap.cloud.service: LoansManagement1
+        existing_destinations_policy: ignore
+  build-parameters:
+    no-source: true
+- name: LoansManagement1-app-content
+  type: com.sap.application.content
+  path: .
+  requires:
+  - name: LoansManagement1_html_repo_host
+    parameters:
+      content-target: true
+  build-parameters:
+    build-result: resources
+    requires:
+    - artifacts:
+      - LoansManagement1workflowuimodule.zip
+      name: LoansManagement1workflowuimodule
+      target-path: resources/
+- name: LoansManagement1workflowuimodule
+  type: html5
+  path: workflow-ui-module
+  build-parameters:
+    build-result: dist
+    builder: custom
+    commands:
+    - npm install
+    - npm run build:cf
+    supported-platforms: []
+resources:
+- name: LoansManagement1-destination-service
+  type: org.cloudfoundry.managed-service
+  parameters:
+    config:
+      HTML5Runtime_enabled: true
+      init_data:
+        subaccount:
+          destinations:
+          - Authentication: NoAuthentication
+            Name: ui5
+            ProxyType: Internet
+            Type: HTTP
+            URL: https://ui5.sap.com
+          existing_destinations_policy: update
+      version: 1.0.0
+    service: destination
+    service-name: LoansManagement1-destination-service
+    service-plan: lite
+- name: LoansManagement1_html_repo_host
+  type: org.cloudfoundry.managed-service
+  parameters:
+    service: html5-apps-repo
+    service-name: LoansManagement1-html5-app-host-service
+    service-plan: app-host
+- name: uaa_LoansManagement1
+  type: org.cloudfoundry.managed-service
+  parameters:
+    path: ./xs-security.json
+    service: xsuaa
+    service-name: LoansManagement1-xsuaa-service
+    service-plan: application
+parameters:
+  deploy_mode: html5-repo
